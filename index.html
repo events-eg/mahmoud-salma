@@ -2901,16 +2901,34 @@ const WEDDING_CONFIG = {
     document.removeEventListener("scroll", onGesture, true);
     window.removeEventListener("scroll", onGesture, true);
   }
+  // بعد أي تفاعل مع الزرار: لو إحنا اللي شغّلنا الصوت حالاً وفيه كتم، نفكّه
+  function lateUnmute() {
+    var a = audio();
+    if (!a) return;
+    if (!a.paused && a.muted && window.__justStarted && (Date.now() - window.__justStarted) < 1200) {
+      a.muted = false;
+      var bb = btn();
+      if (bb) bb.classList.remove("is-muted");
+    }
+  }
   // زرار الصوت: لو الأغنية واقفة يشغّلها في نفس اللمسة، ولو شغالة يكتم/يفك
   function bindButton() {
     var b = btn();
     if (!b) return;
     b.classList.remove("hidden");
+    if (!window.__lateBound) {
+      window.__lateBound = true;
+      ["click", "pointerup", "touchend"].forEach(function (ev) {
+        document.addEventListener(ev, lateUnmute, false);
+        window.addEventListener(ev, lateUnmute, false);
+      });
+    }
     ["pointerup", "touchend", "click"].forEach(function (ev) {
       b.addEventListener(ev, function (e) {
         var a = audio();
         if (!a) return;
         if (a.paused || a.ended) {
+          window.__justStarted = Date.now();
           a.muted = false;
           var pr = a.play();
           if (pr && pr.then) {
