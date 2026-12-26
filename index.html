@@ -2871,10 +2871,26 @@ const WEDDING_CONFIG = {
   function audio() { return document.getElementById("bg-audio"); }
   function btn() { return document.getElementById("mute-toggle"); }
   function showBtn() { var b = btn(); if (b) b.classList.remove("hidden"); }
+  var AC = null, SRC = null;
+  function ensureCtx() {
+    try {
+      if (!AC) {
+        var C = window.AudioContext || window.webkitAudioContext;
+        if (!C) return;
+        AC = new C();
+      }
+      if (AC.state === "suspended" && AC.resume) AC.resume();
+      if (!SRC && AC.createMediaElementSource) {
+        var a0 = audio();
+        if (a0) { SRC = AC.createMediaElementSource(a0); SRC.connect(AC.destination); }
+      }
+    } catch (e) {}
+  }
   function tryPlay() {
     var a = audio();
     if (!a || !a.src) return;
     if (!a.paused && !a.ended) { playing = true; unbind(); showBtn(); return; }
+    ensureCtx();               // فك قفل الصوت على iOS داخل نفس اللمسة
     a.muted = false;
     var pr = a.play();
     if (pr && pr.then) {
@@ -2920,8 +2936,7 @@ const WEDDING_CONFIG = {
         if (a.paused || a.ended) {
           a.muted = false;
           b.classList.remove("is-muted");
-          var pr = a.play();
-          if (pr && pr.then) { pr.then(function () { playing = true; }).catch(function () {}); }
+          tryPlay();
         } else {
           a.muted = !a.muted;
           b.classList.toggle("is-muted", a.muted);
