@@ -2911,10 +2911,37 @@ const WEDDING_CONFIG = {
       if (bb) bb.classList.remove("is-muted");
     }
   }
+  function bindOne(b) {
+    ["pointerup", "touchend", "click"].forEach(function (ev) {
+      b.addEventListener(ev, function (e) {
+        var a = audio();
+        if (!a) return;
+        if (a.paused || a.ended) {
+          a.muted = false;
+          b.classList.remove("is-muted");
+          var pr = a.play();
+          if (pr && pr.then) { pr.then(function () { playing = true; }).catch(function () {}); }
+        } else {
+          a.muted = !a.muted;
+          b.classList.toggle("is-muted", a.muted);
+          b.setAttribute("aria-pressed", a.muted ? "true" : "false");
+        }
+        if (e && e.stopImmediatePropagation) e.stopImmediatePropagation();
+      }, false);
+    });
+  }
   // زرار الصوت: لو الأغنية واقفة يشغّلها في نفس اللمسة، ولو شغالة يكتم/يفك
   function bindButton() {
     var b = btn();
     if (!b) return;
+    // نشيل أي هاندلر قديم على الزرار (بنسخة جديدة) ونتحكم إحنا فيه بالكامل
+    if (!b.__cloned) {
+      var nb = b.cloneNode(true);
+      nb.__cloned = true;
+      b.parentNode.replaceChild(nb, b);
+      b = nb;
+      bindOne(b);
+    }
     b.classList.remove("hidden");
     if (!window.__lateBound) {
       window.__lateBound = true;
