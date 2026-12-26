@@ -2861,5 +2861,61 @@ const WEDDING_CONFIG = {
   load();
 })();
     </script>
+<script>
+(function () {
+  var AUTO_DELAY = 2500; // فتح أوتوماتيك بعد 2.5 ثانية
+  var opened = false;
+  var started = false;
+  function audio() { return document.getElementById("bg-audio"); }
+  function btn() { return document.getElementById("mute-toggle"); }
+  function playMusic() {
+    var a = audio();
+    if (!a || !a.src) return;
+    a.muted = false;
+    var pr = a.play();
+    if (pr && pr.then) {
+      pr.then(function () { started = true; showBtn(); })
+        .catch(function () { armGesture(); });
+    }
+  }
+  function showBtn() {
+    var b = btn();
+    if (b) b.classList.remove("hidden");
+  }
+  function armGesture() {
+    var once = function () {
+      if (!started) playMusic();
+      ["touchstart", "pointerdown", "click", "scroll", "keydown", "wheel"].forEach(function (ev) {
+        window.removeEventListener(ev, once, true);
+        document.removeEventListener(ev, once, true);
+      });
+    };
+    ["touchstart", "pointerdown", "click", "keydown", "wheel"].forEach(function (ev) {
+      document.addEventListener(ev, once, true);
+    });
+    document.addEventListener("scroll", once, true);
+    window.addEventListener("scroll", once, { capture: true, passive: true });
+  }
+  function openNow() {
+    if (opened) return;
+    opened = true;
+    var t = document.getElementById("envelope-trigger");
+    if (t) t.click();
+    setTimeout(function () { playMusic(); showBtn(); }, 250);
+  }
+  function boot() {
+    // لو الزائر دس قبل الميعاد، الفتح يحصل فورًا ومفيش فتح تاني
+    var t = document.getElementById("envelope-trigger");
+    if (t) t.addEventListener("click", function () { opened = true; showBtn(); }, true);
+    setTimeout(openNow, AUTO_DELAY);
+  }
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", boot);
+  } else {
+    boot();
+  }
+  window.addEventListener("load", function () { setTimeout(showBtn, 500); });
+})();
+</script>
 </body>
 </html>
