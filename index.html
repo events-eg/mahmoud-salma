@@ -2917,6 +2917,12 @@ const WEDDING_CONFIG = {
             pr.then(function () { playing = true; showBtn(); }).catch(function () {});
           }
           if (e && e.stopImmediatePropagation) e.stopImmediatePropagation();
+          // بعض المتصفحات بتشغّل هاندلر الكتم القديم بعدنا — نفكّه بعد كل الهاندلرز
+          setTimeout(function () {
+            a.muted = false;
+            var bb = btn();
+            if (bb) bb.classList.remove("is-muted");
+          }, 0);
         }
       }, true);
     });
