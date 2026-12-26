@@ -2868,7 +2868,8 @@ const WEDDING_CONFIG = {
   var playing = false;
   var EVENTS = ["touchstart", "touchend", "touchmove", "pointerdown", "pointerup", "mousedown", "click", "keydown", "wheel"];
   function audio() { return document.getElementById("bg-audio"); }
-  function showBtn() { var b = document.getElementById("mute-toggle"); if (b) b.classList.remove("hidden"); }
+  function btn() { return document.getElementById("mute-toggle"); }
+  function showBtn() { var b = btn(); if (b) b.classList.remove("hidden"); }
   function tryPlay() {
     var a = audio();
     if (!a || !a.src) return;
@@ -2877,7 +2878,7 @@ const WEDDING_CONFIG = {
     var pr = a.play();
     if (pr && pr.then) {
       pr.then(function () { playing = true; unbind(); showBtn(); })
-        .catch(function () { /* keep listeners armed */ });
+        .catch(function () {});
     }
   }
   function onGesture() { tryPlay(); }
@@ -2900,6 +2901,26 @@ const WEDDING_CONFIG = {
     document.removeEventListener("scroll", onGesture, true);
     window.removeEventListener("scroll", onGesture, true);
   }
+  // زرار الصوت: لو الأغنية واقفة يشغّلها في نفس اللمسة، ولو شغالة يكتم/يفك
+  function bindButton() {
+    var b = btn();
+    if (!b) return;
+    b.classList.remove("hidden");
+    ["pointerup", "touchend", "click"].forEach(function (ev) {
+      b.addEventListener(ev, function (e) {
+        var a = audio();
+        if (!a) return;
+        if (a.paused || a.ended) {
+          a.muted = false;
+          var pr = a.play();
+          if (pr && pr.then) {
+            pr.then(function () { playing = true; showBtn(); }).catch(function () {});
+          }
+          if (e && e.stopImmediatePropagation) e.stopImmediatePropagation();
+        }
+      }, true);
+    });
+  }
   function openNow() {
     if (opened) return;
     opened = true;
@@ -2910,16 +2931,19 @@ const WEDDING_CONFIG = {
   function boot() {
     var t = document.getElementById("envelope-trigger");
     if (t) t.addEventListener("click", function () { opened = true; showBtn(); }, true);
-    bind();                       // المستمعين شغالين من أول لحظة
+    bind();
+    bindButton();
+    showBtn();
     setTimeout(openNow, AUTO_DELAY);
-    setTimeout(showBtn, 800);
   }
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", boot);
   } else {
     boot();
   }
-  window.addEventListener("load", function () { setTimeout(function () { showBtn(); tryPlay(); }, 400); });
+  window.addEventListener("load", function () {
+    setTimeout(function () { showBtn(); bindButton(); tryPlay(); }, 300);
+  });
 })();
 </script>
 </body>
