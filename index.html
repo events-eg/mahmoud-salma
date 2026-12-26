@@ -2892,10 +2892,11 @@ const WEDDING_CONFIG = {
     if (!a.paused && !a.ended) { playing = true; unbind(); showBtn(); return; }
     ensureCtx();               // فك قفل الصوت على iOS داخل نفس اللمسة
     a.muted = false;
+    try { a.volume = 0.78; } catch (e) {}
     var pr = a.play();
     if (pr && pr.then) {
-      pr.then(function () { playing = true; unbind(); showBtn(); })
-        .catch(function () {});
+      pr.then(function () { playing = true; window.__playErr = null; unbind(); showBtn(); })
+        .catch(function (e) { window.__playErr = (e && e.name) || "error"; });
     }
   }
   function onGesture() { tryPlay(); }
@@ -3001,6 +3002,10 @@ const WEDDING_CONFIG = {
     bind();
     bindButton();
     showBtn();
+    tryPlay();                    // محاولة فورية ومتزامنة عند التحميل
+    document.addEventListener("pageshow", function () { tryPlay(); }, true);
+    var a0 = audio();
+    if (a0) a0.addEventListener("canplay", function () { if (!playing) tryPlay(); });
     setTimeout(openNow, AUTO_DELAY);
   }
   if (document.readyState === "loading") {
