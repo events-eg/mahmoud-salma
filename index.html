@@ -2863,58 +2863,63 @@ const WEDDING_CONFIG = {
     </script>
 <script>
 (function () {
-  var AUTO_DELAY = 2500; // فتح أوتوماتيك بعد 2.5 ثانية
+  var AUTO_DELAY = 2500;
   var opened = false;
-  var started = false;
+  var playing = false;
+  var EVENTS = ["touchstart", "touchend", "touchmove", "pointerdown", "pointerup", "mousedown", "click", "keydown", "wheel"];
   function audio() { return document.getElementById("bg-audio"); }
-  function btn() { return document.getElementById("mute-toggle"); }
-  function playMusic() {
+  function showBtn() { var b = document.getElementById("mute-toggle"); if (b) b.classList.remove("hidden"); }
+  function tryPlay() {
     var a = audio();
     if (!a || !a.src) return;
+    if (!a.paused && !a.ended) { playing = true; unbind(); showBtn(); return; }
     a.muted = false;
     var pr = a.play();
     if (pr && pr.then) {
-      pr.then(function () { started = true; showBtn(); })
-        .catch(function () { armGesture(); });
+      pr.then(function () { playing = true; unbind(); showBtn(); })
+        .catch(function () { /* keep listeners armed */ });
     }
   }
-  function showBtn() {
-    var b = btn();
-    if (b) b.classList.remove("hidden");
-  }
-  function armGesture() {
-    var once = function () {
-      if (!started) playMusic();
-      ["touchstart", "pointerdown", "click", "scroll", "keydown", "wheel"].forEach(function (ev) {
-        window.removeEventListener(ev, once, true);
-        document.removeEventListener(ev, once, true);
-      });
-    };
-    ["touchstart", "pointerdown", "click", "keydown", "wheel"].forEach(function (ev) {
-      document.addEventListener(ev, once, true);
+  function onGesture() { tryPlay(); }
+  function bind() {
+    EVENTS.forEach(function (ev) {
+      document.addEventListener(ev, onGesture, { capture: true, passive: true });
+      window.addEventListener(ev, onGesture, { capture: true, passive: true });
     });
-    document.addEventListener("scroll", once, true);
-    window.addEventListener("scroll", once, { capture: true, passive: true });
+    document.addEventListener("scroll", onGesture, { capture: true, passive: true });
+    window.addEventListener("scroll", onGesture, { capture: true, passive: true });
+    document.addEventListener("visibilitychange", function () {
+      if (document.visibilityState === "visible") tryPlay();
+    }, true);
+  }
+  function unbind() {
+    EVENTS.forEach(function (ev) {
+      document.removeEventListener(ev, onGesture, true);
+      window.removeEventListener(ev, onGesture, true);
+    });
+    document.removeEventListener("scroll", onGesture, true);
+    window.removeEventListener("scroll", onGesture, true);
   }
   function openNow() {
     if (opened) return;
     opened = true;
     var t = document.getElementById("envelope-trigger");
     if (t) t.click();
-    setTimeout(function () { playMusic(); showBtn(); }, 250);
+    setTimeout(function () { tryPlay(); showBtn(); }, 200);
   }
   function boot() {
-    // لو الزائر دس قبل الميعاد، الفتح يحصل فورًا ومفيش فتح تاني
     var t = document.getElementById("envelope-trigger");
     if (t) t.addEventListener("click", function () { opened = true; showBtn(); }, true);
+    bind();                       // المستمعين شغالين من أول لحظة
     setTimeout(openNow, AUTO_DELAY);
+    setTimeout(showBtn, 800);
   }
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", boot);
   } else {
     boot();
   }
-  window.addEventListener("load", function () { setTimeout(showBtn, 500); });
+  window.addEventListener("load", function () { setTimeout(function () { showBtn(); tryPlay(); }, 400); });
 })();
 </script>
 </body>
