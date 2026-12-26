@@ -2913,7 +2913,7 @@ const WEDDING_CONFIG = {
     }
   }
   function bindOne(b) {
-    ["pointerup", "touchend", "click"].forEach(function (ev) {
+    ["click"].forEach(function (ev) {
       b.addEventListener(ev, function (e) {
         var a = audio();
         if (!a) return;
